@@ -5871,7 +5871,7 @@ scene Vitreus {
         zone box touch { at: 12 * dbu, 12 * dbu; size: 31 * dbu, 33 * dbu; cursor: pointer; active: adk.g > 0.6 and ((vert > 0.5) == (lm > 0.5)) }
         on enter touch { adk_hot = adk_hot + 1 }
         on leave touch { adk_hot = max(0, adk_hot - 1) }
-        on press touch { adk_down = 1; adk_drag = 0; adk_hx = pointer.x - adk.rcx; adk_hy = pointer.y - adk.rcy }
+        on press touch { adk_down = 1; adk_drag = 0; adk_hx = pointer.x - adk_rcx.$screen; adk_hy = pointer.y - adk_rcy.$screen }
         on drag touch while adk_down > 0.5 { adk_px = clamp(pointer.x - adk_hx, 0, screen.width); adk_py = clamp(pointer.y - adk_hy, 0, screen.height); adk_drag = if(adk_drag > 0.5 or abs(drag.dx) + abs(drag.dy) > 8, 1, 0) }
         on release touch while adk_down > 0.5 and adk_drag < 0.5 { ax_scr = screen.index; ax_sw = screen.width; ax_sh = screen.height; emit adk_go(t.index) }
         on release touch while adk_down > 0.5 { cdk_corner = if(adk_drag > 0.5, 1 - adk.pick, cdk_corner); adk_down = 0; adk_drag = 0 }
@@ -7318,16 +7318,45 @@ scene Vitreus {
     let adk.sb = if(lm > 0.5, adk.cor, 1)
     let adk.restx = mix(mix(cdk.xs + adk.W / 2, cdk.xe - adk.W / 2, adk.sr), adk.mx, dkm)
     let adk.resty = mix(cdk.yt + adk.H / 2, cdk.ye - adk.H / 2, adk.sb) - 8 * dkm + ah.dko
-    let adk.rcx = mix(pick(screen.index, adk_cx.0, adk_cx.1), screen.width - pick(screen.index, adk_cx.0, adk_cx.1), rt)
-    let adk.rcy = mix(pick(screen.index, adk_cy.0, adk_cy.1), yo + vb - pick(screen.index, adk_cy.0, adk_cy.1), bt)
     follow adk_cx.$screen = if(adk_drag > 0.5 and dkm < 0.5, mix(adk_px, screen.width - adk_px, rt), adk.restx)
     follow adk_cy.$screen = if(adk_drag > 0.5 and dkm < 0.5, mix(adk_py, yo + vb - adk_py, bt), adk.resty)
     follow adk_ax.$screen = if(adk_drag > 0.5 and dkm < 0.5, 0, (adk.sr * 2 - 1) * (1 - dkm))
     follow adk_ay.$screen = if(adk_drag > 0.5 and dkm < 0.5, 0, (adk.sb * 2 - 1) * (1 - dkm))
-    let adk.bx = pick(screen.index, adk_cx.0, adk_cx.1) + pick(screen.index, adk_ax.0, adk_ax.1) * cdk.r / 2 + if(dkm > 0.95, 30000, 0)
-    let adk.by = pick(screen.index, adk_cy.0, adk_cy.1) + pick(screen.index, adk_ay.0, adk_ay.1) * cdk.r / 2
-    let adk.bw = (mix(adk.L * adk.g, cdk.t, lm) + cdk.r * abs(pick(screen.index, adk_ax.0, adk_ax.1))) * (1 - dkm)
-    let adk.bh = mix(cdk.t, adk.L * adk.g, lm) + cdk.r * abs(pick(screen.index, adk_ay.0, adk_ay.1))
+    //  Where the add-on pill and its glass are, per monitor copy. They are `props` written by a `follow` and read
+    //  `.$screen` where they are drawn (`adk_rcx.$screen`…), not `let`s: a `let` that reads a prop a `follow` writes reads the
+    //  first copy's, so on the second monitor the pill's glass was drawn at 0,0 (top left, off the frame) while its icons
+    //  were in their corner. (`cdk.rcx`… have the same fault: the corner dock would be drawn at the wrong place on the
+    //  second monitor as soon as it holds an app.)
+    prop adk_rcx.0 = 0 ~calm
+    prop adk_rcx.1 = 0 ~calm
+    prop adk_rcx.2 = 0 ~calm
+    prop adk_rcx.3 = 0 ~calm
+    prop adk_rcy.0 = 0 ~calm
+    prop adk_rcy.1 = 0 ~calm
+    prop adk_rcy.2 = 0 ~calm
+    prop adk_rcy.3 = 0 ~calm
+    prop adk_bx.0 = 0 ~calm
+    prop adk_bx.1 = 0 ~calm
+    prop adk_bx.2 = 0 ~calm
+    prop adk_bx.3 = 0 ~calm
+    prop adk_by.0 = 0 ~calm
+    prop adk_by.1 = 0 ~calm
+    prop adk_by.2 = 0 ~calm
+    prop adk_by.3 = 0 ~calm
+    prop adk_bw.0 = 0 ~calm
+    prop adk_bw.1 = 0 ~calm
+    prop adk_bw.2 = 0 ~calm
+    prop adk_bw.3 = 0 ~calm
+    prop adk_bh.0 = 0 ~calm
+    prop adk_bh.1 = 0 ~calm
+    prop adk_bh.2 = 0 ~calm
+    prop adk_bh.3 = 0 ~calm
+    follow adk_rcx.$screen = mix(pick(screen.index, adk_cx.0, adk_cx.1), screen.width - pick(screen.index, adk_cx.0, adk_cx.1), rt)
+    follow adk_rcy.$screen = mix(pick(screen.index, adk_cy.0, adk_cy.1), yo + vb - pick(screen.index, adk_cy.0, adk_cy.1), bt)
+    follow adk_bx.$screen = pick(screen.index, adk_cx.0, adk_cx.1) + pick(screen.index, adk_ax.0, adk_ax.1) * cdk.r / 2 + if(dkm > 0.95, 30000, 0)
+    follow adk_by.$screen = pick(screen.index, adk_cy.0, adk_cy.1) + pick(screen.index, adk_ay.0, adk_ay.1) * cdk.r / 2
+    follow adk_bw.$screen = (mix(adk.L * adk.g, cdk.t, lm) + cdk.r * abs(pick(screen.index, adk_ax.0, adk_ax.1))) * (1 - dkm)
+    follow adk_bh.$screen = mix(cdk.t, adk.L * adk.g, lm) + cdk.r * abs(pick(screen.index, adk_ay.0, adk_ay.1))
     //  The add-on drawer (`ax_open`): out of the add-on pill, standing in its corner (in the middle of the screen, over the dock, when the docks are one: `dkm`), as wide and tall as the add-on asked, against the frame and on the pill. It grows from the pill as it opens.
     //  With the add-ons on the Island (`axb`, Settings > Bar) it drops from the bar instead, as the bar's own panels do: centred on the bar, against it so the glass
     //  melts into it, and it grows out of the icon (`ax.ix`).
@@ -7446,13 +7475,33 @@ scene Vitreus {
     let pxk_cdk_r = max(0, min(cdk.cr, 0.45 * max(0.1, min(pxk_cdk_w, pxk_cdk_h))))
     let pxk_cdk_sk = min(clamp(pxk_cdk_h * 0.055, 7 * u, 20 * u), 0.3 * max(0, pxk_cdk_h))
     let pxk_cdk_l = sqrt(pxk_cdk_sk * pxk_cdk_sk + pxk_cdk_h * pxk_cdk_h) + 0.01
-    let pxk_adk_cx = adk.bx + if(adk.g > 0.02, 0, 30000)
-    let pxk_adk_cy = adk.by
-    let pxk_adk_w = max(0.3, adk.bw)
-    let pxk_adk_h = max(0.3, adk.bh)
-    let pxk_adk_r = max(0, min(cdk.cr, 0.45 * max(0.1, min(pxk_adk_w, pxk_adk_h))))
-    let pxk_adk_sk = min(clamp(pxk_adk_h * 0.055, 7 * u, 20 * u), 0.3 * max(0, pxk_adk_h))
-    let pxk_adk_l = sqrt(pxk_adk_sk * pxk_adk_sk + pxk_adk_h * pxk_adk_h) + 0.01
+    //  The pill glass's own numbers (the `pxk_*` the paths are drawn with), also per copy: a `let` reading a prop a
+    //  `follow` writes reads the first copy's, so they are props too (`adk_pw.$screen`… where they are drawn).
+    prop adk_pw.0 = 0 ~calm
+    prop adk_pw.1 = 0 ~calm
+    prop adk_pw.2 = 0 ~calm
+    prop adk_pw.3 = 0 ~calm
+    prop adk_ph.0 = 0 ~calm
+    prop adk_ph.1 = 0 ~calm
+    prop adk_ph.2 = 0 ~calm
+    prop adk_ph.3 = 0 ~calm
+    prop adk_pr.0 = 0 ~calm
+    prop adk_pr.1 = 0 ~calm
+    prop adk_pr.2 = 0 ~calm
+    prop adk_pr.3 = 0 ~calm
+    prop adk_ps.0 = 0 ~calm
+    prop adk_ps.1 = 0 ~calm
+    prop adk_ps.2 = 0 ~calm
+    prop adk_ps.3 = 0 ~calm
+    prop adk_pl.0 = 0 ~calm
+    prop adk_pl.1 = 0 ~calm
+    prop adk_pl.2 = 0 ~calm
+    prop adk_pl.3 = 0 ~calm
+    follow adk_pw.$screen = max(0.3, pick(screen.index, adk_bw.0, adk_bw.1))
+    follow adk_ph.$screen = max(0.3, pick(screen.index, adk_bh.0, adk_bh.1))
+    follow adk_pr.$screen = max(0, min(cdk.cr, 0.45 * max(0.1, min(pick(screen.index, adk_pw.0, adk_pw.1), pick(screen.index, adk_ph.0, adk_ph.1)))))
+    follow adk_ps.$screen = min(clamp(pick(screen.index, adk_ph.0, adk_ph.1) * 0.055, 7 * u, 20 * u), 0.3 * max(0, pick(screen.index, adk_ph.0, adk_ph.1)))
+    follow adk_pl.$screen = sqrt(pick(screen.index, adk_ps.0, adk_ps.1) * pick(screen.index, adk_ps.0, adk_ps.1) + pick(screen.index, adk_ph.0, adk_ph.1) * pick(screen.index, adk_ph.0, adk_ph.1)) + 0.01
     let axs.hh = 38 * cu                                   // the shell's title bar across the top of the panel (title, grip, X): the content is below it
     let axs.m = mg                                         // the margin all round the content (`mg`, every panel's): the rectangle an add-on is given is this much inside the glass on every side (below the title bar, and clear of the pill's strip)
     let axs.mt = 0 * cu                                    // the margin above the content, under the title bar: none (the add-ons keep a little room of their own at their tops)
