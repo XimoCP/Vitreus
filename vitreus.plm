@@ -7223,10 +7223,10 @@ scene Vitreus {
     let nt_d = 15 * cu                                     // how far it hangs out of the frame
     zone box ntz_t { at: mix(ncx, screen.width - ncx, rt), yo + (lf.t + 6 * cu) / 2; size: nt_w + 24 * cu, lf.t + 6 * cu; active: sb > 0.5 and lm > 0.5 }
     zone box ntz_b { at: mix(ncx, screen.width - ncx, rt), mix(vb - (th.b + 6 * cu) / 2, yo + (th.b + 6 * cu) / 2, bt); size: nt_w + 24 * cu, th.b + 6 * cu; active: sb > 0.5 and fm > 0.5 }
-    zone box ntn_t { at: mix(ncx, screen.width - ncx, rt), yo + (lf.t + nt_d) / 2; size: nt_w, lf.t + nt_d; cursor: pointer; active: lm > 0.5 and nt_vis_t.$screen > 0.5 }
-    zone box ntn_b { at: mix(ncx, screen.width - ncx, rt), mix(vb - (th.b + nt_d) / 2, yo + (th.b + nt_d) / 2, bt); size: nt_w, th.b + nt_d; cursor: pointer; active: fm > 0.5 and nt_vis_b.$screen > 0.5 }
+    zone box ntn_t { at: mix(ncx, screen.width - ncx, rt), yo + (lf.t + nt_d) / 2; size: nt_w, lf.t + nt_d; cursor: pointer; active: lm > 0.5 and (nt_vis_t.$screen > 0.5 or ntz_t.hover > 0.5 or ntn_t.hover > 0.5) }
+    zone box ntn_b { at: mix(ncx, screen.width - ncx, rt), mix(vb - (th.b + nt_d) / 2, yo + (th.b + nt_d) / 2, bt); size: nt_w, th.b + nt_d; cursor: pointer; active: fm > 0.5 and (nt_vis_b.$screen > 0.5 or ntz_b.hover > 0.5 or ntn_b.hover > 0.5) }
     zone box ntz_l { at: (th.l + 6 * cu) / 2, mix(ncy, yo + vb - ncy, bt); size: th.l + 6 * cu, nt_w + 24 * cu; active: sb > 0.5 and tm > 0.5 }
-    zone box ntn_l { at: (th.l + nt_d) / 2, mix(ncy, yo + vb - ncy, bt); size: th.l + nt_d, nt_w; cursor: pointer; active: tm > 0.5 and nt_vis_l.$screen > 0.5 }
+    zone box ntn_l { at: (th.l + nt_d) / 2, mix(ncy, yo + vb - ncy, bt); size: th.l + nt_d, nt_w; cursor: pointer; active: tm > 0.5 and (nt_vis_l.$screen > 0.5 or ntz_l.hover > 0.5 or ntn_l.hover > 0.5) }
     zone box ax_body { at: mix(dax.ex, screen.width - dax.ex, rt), mix(dax.ey, yo + vb - dax.ey, bt); size: dax.ew, dax.eh; active: ax_open and axo > 0.5 }
     zone box ntp_t { at: mix(dl.ex, screen.width - dl.ex, rt), mix(dl.ey, yo + vb - dl.ey, bt); size: dl.ew + 8, dl.eh + 8; active: fm > 0.5 and panel == launch }
     zone box ntp_b { at: mix(ds.ex, screen.width - ds.ex, rt), mix(ds.ey, yo + vb - ds.ey, bt); size: ds.ew + 8, ds.eh + 8; active: fm > 0.5 and panel == settings }
@@ -7238,24 +7238,33 @@ scene Vitreus {
     prop nt_vis_b.1 = 0 ~calm
     prop nt_vis_b.2 = 0 ~calm
     prop nt_vis_b.3 = 0 ~calm
-    prop nt_hold_l.0 = 0 ~238ms
-    prop nt_hold_l.1 = 0 ~238ms
-    prop nt_hold_l.2 = 0 ~238ms
-    prop nt_hold_l.3 = 0 ~238ms
-    prop nt_hold_t.0 = 0 ~238ms                              // on the edge, the tab or the panel: until the tab goes back and the panel closes
-    prop nt_hold_t.1 = 0 ~238ms
-    prop nt_hold_t.2 = 0 ~238ms
-    prop nt_hold_t.3 = 0 ~238ms
-    prop nt_hold_b.0 = 0 ~238ms
-    prop nt_hold_b.1 = 0 ~238ms
-    prop nt_hold_b.2 = 0 ~238ms
-    prop nt_hold_b.3 = 0 ~238ms
-    follow nt_hold_t.$screen = if(max(ntz_t.hover, max(ntn_t.hover, ntp_t.hover)) > 0.5, 1, 0)
-    follow nt_hold_l.$screen = if(max(ntz_l.hover, max(ntn_l.hover, if(bt > 0.5, ntp_b.hover, ntp_t.hover))) > 0.5, 1, 0)
-    follow nt_vis_l.$screen = if(nt_hold_l.$screen > 0.3, 1, 0)
-    follow nt_hold_b.$screen = if(max(ntz_b.hover, max(ntn_b.hover, if(bt > 0.5, ntp_t.hover, ntp_b.hover))) > 0.5, 1, 0)
-    follow nt_vis_t.$screen = if(nt_hold_t.$screen > 0.3, 1, 0)
-    follow nt_vis_b.$screen = if(nt_hold_b.$screen > 0.3, 1, 0)
+    //  How far each tab is out, per monitor copy: while the pointer is on its strip, on the tab itself or on the panel's
+    //  tab, until it goes back. Written by rules (`$screen`, each copy's own) and not by a `follow` reading `ntz_*.hover`:
+    //  at the root such a read is the first copy's, so on the second monitor no tab ever came out and its notch could not
+    //  be clicked, while the same click worked on the first (pleamar#182, one step further).
+    //  The leaving ones come first: going from the strip to the tab is both in one frame, and the last one counts.
+    on leave ntz_t { nt_vis_t.$screen: 0 }
+    on leave ntn_t { nt_vis_t.$screen: 0 }
+    on leave ntp_t { nt_vis_t.$screen: 0 }
+    on enter ntz_t { nt_vis_t.$screen: 1 }
+    on enter ntn_t { nt_vis_t.$screen: 1 }
+    on enter ntp_t { nt_vis_t.$screen: 1 }
+    on leave ntz_l { nt_vis_l.$screen: 0 }
+    on leave ntn_l { nt_vis_l.$screen: 0 }
+    on leave ntp_t while bt < 0.5 { nt_vis_l.$screen: 0 }
+    on leave ntp_b while bt > 0.5 { nt_vis_l.$screen: 0 }
+    on enter ntz_l { nt_vis_l.$screen: 1 }
+    on enter ntn_l { nt_vis_l.$screen: 1 }
+    on enter ntp_t while bt < 0.5 { nt_vis_l.$screen: 1 }
+    on enter ntp_b while bt > 0.5 { nt_vis_l.$screen: 1 }
+    on leave ntz_b { nt_vis_b.$screen: 0 }
+    on leave ntn_b { nt_vis_b.$screen: 0 }
+    on leave ntp_t while bt > 0.5 { nt_vis_b.$screen: 0 }
+    on leave ntp_b while bt < 0.5 { nt_vis_b.$screen: 0 }
+    on enter ntz_b { nt_vis_b.$screen: 1 }
+    on enter ntn_b { nt_vis_b.$screen: 1 }
+    on enter ntp_t while bt > 0.5 { nt_vis_b.$screen: 1 }
+    on enter ntp_b while bt < 0.5 { nt_vis_b.$screen: 1 }
     //  The corner dock: the pinned apps in one row, in one of the two corners of the edge opposite the bar (the bottom for the Island and the top strip, the
     //  right edge for the left strip; the right and the bottom are the same drawing mirrored, like everything else). Along the bottom the corners are the left
     //  and the right; down the right edge they are the top and the bottom, and the row still lies along the screen's horizontal edge. It is a pill of the frame's glass
@@ -7580,7 +7589,7 @@ scene Vitreus {
     on change dz0 < 0.06 while dz0 < 0.06 and not desk_open and fm > 0.5 { dprip: 0 ~16ms; dprip: 1 ~510ms after 30ms }
     follow desk_sel = desk_tab
     zone box ntz_r { at: mix(screen.width - (th.r + 6 * cu) / 2, (th.r + 6 * cu) / 2, rt), mix(ncy, yo + vb - ncy, bt); size: th.r + 6 * cu, nt_w + 24 * cu; active: sb > 0.5 and fm > 0.5 and not desk_open }
-    zone box ntn_r { at: mix(screen.width - (th.r + nt_d) / 2, (th.r + nt_d) / 2, rt), mix(ncy, yo + vb - ncy, bt); size: th.r + nt_d, nt_w; cursor: pointer; active: fm > 0.5 and nt_vis_r.$screen > 0.5 and not desk_open }
+    zone box ntn_r { at: mix(screen.width - (th.r + nt_d) / 2, (th.r + nt_d) / 2, rt), mix(ncy, yo + vb - ncy, bt); size: th.r + nt_d, nt_w; cursor: pointer; active: fm > 0.5 and (nt_vis_r.$screen > 0.5 or ntz_r.hover > 0.5 or ntn_r.hover > 0.5) and not desk_open }
     prop nt_vis_r.0 = 0 ~calm
     prop nt_vis_r.1 = 0 ~calm
     prop nt_vis_r.2 = 0 ~calm
@@ -7589,12 +7598,13 @@ scene Vitreus {
     prop nt_vis_l.1 = 0 ~calm
     prop nt_vis_l.2 = 0 ~calm
     prop nt_vis_l.3 = 0 ~calm
-    prop nt_hold_r.0 = 0 ~238ms
-    prop nt_hold_r.1 = 0 ~238ms
-    prop nt_hold_r.2 = 0 ~238ms
-    prop nt_hold_r.3 = 0 ~238ms
-    follow nt_hold_r.$screen = if(max(ntz_r.hover, ntn_r.hover) > 0.5, 1, 0)
-    follow nt_vis_r.$screen = if(nt_hold_r.$screen > 0.3 and not desk_open, 1, 0)
+    //  The right notch's tab, per monitor copy, for the same reason as the others: written by rules, not by a `follow`
+    //  reading `ntz_r.hover`, which at the root is the first copy's.
+    on leave ntz_r { nt_vis_r.$screen: 0 }
+    on leave ntn_r { nt_vis_r.$screen: 0 }
+    on enter ntz_r { nt_vis_r.$screen: 1 }
+    on enter ntn_r { nt_vis_r.$screen: 1 }
+    on change desk_open while desk_open { nt_vis_r.$screen: 0 }
     on press ntn_r { panel_scr = screen.index; desk_tab = desk_start; desk_open = true }
     //  The focus timer (see the Focus section of vitreus.luau).
     event ft_toggle ->                                      // start, pause or resume; carries the minutes
