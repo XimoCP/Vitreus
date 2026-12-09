@@ -2,7 +2,7 @@ name    = "Kanagawa Paper"
 from    = "Kanagawa"
 home    = "https://github.com/rebelot/kanagawa.nvim"
 licence = "MIT"
-group   = "less common"
+group   = "common"
 
 # The eleven the shell paints itself with, out of Kanagawa's own colours
 [palette]

@@ -2,7 +2,7 @@ name    = "GitHub Dark"
 from    = "GitHub"
 home    = "https://github.com/primer/github-vscode-theme"
 licence = "MIT"
-group   = "less common"
+group   = "common"
 
 # The eleven the shell paints itself with, out of GitHub's own colours
 [palette]

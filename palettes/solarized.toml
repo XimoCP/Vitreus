@@ -2,7 +2,7 @@ name    = "Solarized"
 from    = "Solarized"
 home    = "https://ethanschoonover.com/solarized"
 licence = "MIT"
-group   = "less common"
+group   = "common"
 
 # The eleven the shell paints itself with, out of Solarized's own colours
 [palette]
