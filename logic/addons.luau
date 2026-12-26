@@ -77,7 +77,17 @@ return function()
     end
     local function cur_pin() return pins[(tonumber(fact.ax_cur) or -1) + 1] end
     local told_open = false
-    local function push_slot()
+    local function push_slot(attempt)
+        attempt = attempt or 0
+        --  The content's place is worked out by scene rules on `ax_open`/`ax_cur`; until they run,
+        --  `ax_rw`/`ax_rh` are 0 and `ax_rx`/`ax_ry` are the stale 0,0. Sending then made a
+        --  sleeping add-on (woken by its watcher, replaying this first push) draw half a panel
+        --  up and to the left. Wait for a real size, briefly, then send what there is.
+        if fact.ax_open == true and fact.ax_rsz ~= true
+            and ((tonumber(fact.ax_rw) or 0) <= 0 or (tonumber(fact.ax_rh) or 0) <= 0) and attempt < 10 then
+            after(50, function() push_slot(attempt + 1) end)
+            return
+        end
         local cur = cur_pin()
         local open = fact.ax_open == true and fact.ax_rsz ~= true       -- (the content waits while the panel is resized, and comes back at its new size; while it is pulled it goes with it: `slide_slot`)
         told_open = fact.ax_open == true
